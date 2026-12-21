@@ -8,6 +8,14 @@
         "playwright",
         "run-test-mcp-server"
       ]
+    },
+    "playwright": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "@playwright/mcp@latest"
+      ]
     }
   }
 }
