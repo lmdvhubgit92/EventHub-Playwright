@@ -52,6 +52,8 @@ The token is valid for 7 days. Send it as `Authorization: Bearer <token>` on pro
 
 An event schema includes `id`, `title`, `description`, `category`, `venue`, `city`, `eventDate`, `price`, `totalSeats`, `availableSeats`, `imageUrl`, `createdAt`, and `updatedAt`.
 
+Runtime compatibility note: the sandbox may serialize the event `price` field as a numeric string even though the Swagger/schema-facing field is a number.
+
 ### `GET /events` — List events
 
 - **Authentication:** Not specified in Swagger.
@@ -163,6 +165,8 @@ A booking schema includes `id`, `eventId`, customer details, `quantity`, `totalP
   - `500 Internal Server Error`: server error.
 
 The operation verifies the event and seat availability, calculates the price, generates a unique `EVT-XXXXXX` booking reference, and creates the booking while decrementing available seats in an atomic transaction.
+
+Runtime compatibility note: the sandbox has also returned `P-XXXXXX`-style booking references. Contract validation therefore accepts both `EVT-` and `P-` prefixes; the documented canonical format remains `EVT-XXXXXX`.
 
 ### `GET /bookings/{id}` — Get a booking by ID
 

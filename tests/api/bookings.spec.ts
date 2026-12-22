@@ -6,6 +6,13 @@ import {
   jsonObject,
   isJsonObject,
 } from "./fixtures";
+import {
+  bookingSchema,
+  bookingsListResponseSchema,
+  errorResponseSchema,
+  eventSchema,
+  expectSchema,
+} from "./schemas";
 
 const missingResourceId = 987654321;
 
@@ -32,6 +39,7 @@ test("@smoke API-18 filters and paginates bookings", async ({
 
     expect(response.status()).toBe(200);
     const body = await responseJson(response);
+    expectSchema(body, bookingsListResponseSchema);
     expect(body.success).toBe(true);
     if (!Array.isArray(body.data)) {
       throw new Error("Expected bookings data to be an array");
@@ -76,6 +84,7 @@ test("@smoke API-19 creates a booking and atomically decrements available seats"
     });
     expect(eventResponse.status()).toBe(200);
     const eventBody = await responseJson(eventResponse);
+    expectSchema(jsonObject(eventBody.data, "event after booking"), eventSchema);
     const updatedEvent = jsonObject(eventBody.data, "event after booking");
     expect(updatedEvent.availableSeats).toBe(3);
   } finally {
@@ -143,6 +152,7 @@ test("@regression API-20 rejects missing and invalid booking fields", async ({
 
       expect(response.status(), invalidCase.name).toBe(400);
       const body = await responseJson(response);
+      expectSchema(body, errorResponseSchema);
       expect(body.success).toBe(false);
       expect(typeof body.error).toBe("string");
       if (body.details !== undefined) {
@@ -174,6 +184,7 @@ test("@regression API-21 returns 404 for missing events and 400 for insufficient
       headers: api.headers(user.token),
     });
     expect(missingEventResponse.status()).toBe(404);
+    expectSchema(await responseJson(missingEventResponse), errorResponseSchema);
 
     const noSeatsResponse = await request.post(api.url("/bookings"), {
       data: { ...payload, quantity: 2 },
@@ -181,6 +192,7 @@ test("@regression API-21 returns 404 for missing events and 400 for insufficient
     });
     expect(noSeatsResponse.status()).toBe(400);
     const noSeatsBody = await responseJson(noSeatsResponse);
+    expectSchema(noSeatsBody, errorResponseSchema);
     expect(noSeatsBody.success).toBe(false);
     expect(typeof noSeatsBody.error).toBe("string");
   } finally {
@@ -204,6 +216,7 @@ test("@smoke API-22 reads a booking by ID", async ({ api, request }) => {
     const body = await responseJson(response);
     expect(body.success).toBe(true);
     const returnedBooking = jsonObject(body.data, "booking");
+    expectSchema(returnedBooking, bookingSchema);
     expect(returnedBooking.id).toBe(booking.id);
     expect(returnedBooking.eventId).toBe(event.id);
     expect(isJsonObject(returnedBooking.event)).toBe(true);
@@ -232,6 +245,7 @@ test("@smoke API-23 reads a booking by reference", async ({ api, request }) => {
     const body = await responseJson(response);
     expect(body.success).toBe(true);
     const returnedBooking = jsonObject(body.data, "booking by reference");
+    expectSchema(returnedBooking, bookingSchema);
     expect(returnedBooking.bookingRef).toBe(booking.bookingRef);
     expect(returnedBooking.id).toBe(booking.id);
   } finally {
@@ -260,6 +274,7 @@ test("@regression API-24 returns 404 for missing booking IDs and references", as
   for (const response of responses) {
     expect(response.status()).toBe(404);
     const body = await responseJson(response);
+    expectSchema(body, errorResponseSchema);
     expect(body.success).toBe(false);
     expect(typeof body.error).toBe("string");
   }
@@ -283,6 +298,7 @@ test("@smoke API-25 cancels a booking and restores its seats", async ({
     });
     expect(beforeCancel.status()).toBe(200);
     const beforeBody = await responseJson(beforeCancel);
+    expectSchema(jsonObject(beforeBody.data, "event before cancellation"), eventSchema);
     expect(
       jsonObject(beforeBody.data, "event before cancellation").availableSeats,
     ).toBe(1);
@@ -302,6 +318,7 @@ test("@smoke API-25 cancels a booking and restores its seats", async ({
     });
     expect(afterCancel.status()).toBe(200);
     const afterBody = await responseJson(afterCancel);
+    expectSchema(jsonObject(afterBody.data, "event after cancellation"), eventSchema);
     expect(
       jsonObject(afterBody.data, "event after cancellation").availableSeats,
     ).toBe(3);
@@ -325,6 +342,7 @@ test("@regression API-26 returns 404 when canceling a missing booking", async ({
 
   expect(response.status()).toBe(404);
   const body = await responseJson(response);
+  expectSchema(body, errorResponseSchema);
   expect(body.success).toBe(false);
   expect(typeof body.error).toBe("string");
 });
@@ -372,6 +390,7 @@ test("@regression API-27 records runtime auth behavior for booking lookups", asy
       if (response.status() === 200) {
         const body = await responseJson(response);
         const returnedBooking = jsonObject(body.data, "runtime booking");
+        expectSchema(returnedBooking, bookingSchema);
         if (mode.owner) {
           expect(body.success).toBe(true);
           expect(returnedBooking.id).toBe(booking.id);

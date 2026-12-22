@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Booking",
+  "type": "object",
+  "required": [
+    "id",
+    "eventId",
+    "customerName",
+    "customerEmail",
+    "customerPhone",
+    "quantity",
+    "totalPrice",
+    "status",
+    "bookingRef",
+    "createdAt",
+    "updatedAt",
+    "event"
+  ],
+  "properties": {
+    "id": { "type": "integer" },
+    "eventId": { "type": "integer" },
+    "customerName": { "type": "string", "minLength": 2 },
+    "customerEmail": { "type": "string", "format": "email" },
+    "customerPhone": { "type": "string", "minLength": 10 },
+    "quantity": { "type": "integer", "minimum": 1, "maximum": 10 },
+    "totalPrice": {
+      "oneOf": [
+        { "type": "number", "minimum": 0 },
+        { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" }
+      ]
+    },
+    "status": { "enum": ["confirmed", "cancelled"] },
+    "bookingRef": { "type": "string", "pattern": "^(EVT|P)-[A-Z0-9]+$" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "event": { "$ref": "event.schema.json" }
+  }
+}
