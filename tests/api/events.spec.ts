@@ -5,6 +5,12 @@ import {
   jsonObject,
   isJsonObject,
 } from "./fixtures";
+import {
+  errorResponseSchema,
+  eventSchema,
+  eventsListResponseSchema,
+  expectSchema,
+} from "./schemas";
 
 const missingEventId = 987654321;
 
@@ -26,6 +32,7 @@ test("@smoke API-08 lists and filters events with pagination", async ({
 
   expect(response.status()).toBe(200);
   const body = await responseJson(response);
+  expectSchema(body, eventsListResponseSchema);
   expect(body.success).toBe(true);
   expect(Array.isArray(body.data)).toBe(true);
   expect(isJsonObject(body.pagination)).toBe(true);
@@ -52,6 +59,7 @@ test("@smoke API-09 creates and reads back an event", async ({
     const body = await responseJson(response);
     expect(body.success).toBe(true);
     const returnedEvent = jsonObject(body.data, "event");
+    expectSchema(returnedEvent, eventSchema);
     expect(returnedEvent.id).toBe(event.id);
     expect(returnedEvent.title).toBe(event.title);
     expect(Number.isInteger(returnedEvent.availableSeats)).toBe(true);
@@ -71,6 +79,7 @@ test("@regression API-10 returns 404 for a missing event", async ({
 
   expect(response.status()).toBe(404);
   const body = await responseJson(response);
+  expectSchema(body, errorResponseSchema);
   expect(body.success).toBe(false);
   expect(typeof body.error).toBe("string");
 });
@@ -115,6 +124,7 @@ test("@regression API-12 rejects each missing required event field", async ({
 
     expect(response.status(), `missing required field: ${field}`).toBe(400);
     const body = await responseJson(response);
+    expectSchema(body, errorResponseSchema);
     expect(body.success).toBe(false);
     expect(typeof body.error).toBe("string");
     if (body.details !== undefined) {
@@ -145,6 +155,7 @@ test("@regression API-13 updates an event using the full CreateEventInput body",
     const body = await responseJson(response);
     expect(body.success).toBe(true);
     const updatedEvent = jsonObject(body.data, "updated event");
+    expectSchema(updatedEvent, eventSchema);
     expect(updatedEvent.id).toBe(event.id);
     expect(updatedEvent.title).toBe(update.title);
     // The sandbox serializes this schema-number field as a numeric string.
@@ -167,6 +178,7 @@ test("@regression API-14 returns 404 when updating a missing event", async ({
 
   expect(response.status()).toBe(404);
   const body = await responseJson(response);
+  expectSchema(body, errorResponseSchema);
   expect(body.success).toBe(false);
   expect(typeof body.error).toBe("string");
 });
@@ -227,6 +239,7 @@ test("@regression API-16 missing and cross-user event deletes do not delete the 
     });
     expect(ownerRead.status()).toBe(200);
     const ownerBody = await responseJson(ownerRead);
+    expectSchema(jsonObject(ownerBody.data, "owner event"), eventSchema);
     const ownerEvent = jsonObject(ownerBody.data, "owner event");
     expect(ownerEvent.title).toBe(event.title);
   } finally {
@@ -269,6 +282,7 @@ test("@regression API-17 records runtime auth behavior for event creation", asyn
       const body = await responseJson(response);
       expect(body.success).toBe(true);
       const createdEvent = jsonObject(body.data, "runtime probe event");
+      expectSchema(createdEvent, eventSchema);
       const eventId = createdEvent.id;
       if (typeof eventId !== "number" || !Number.isInteger(eventId)) {
         throw new Error("Expected runtime probe event.id to be an integer");
@@ -276,6 +290,7 @@ test("@regression API-17 records runtime auth behavior for event creation", asyn
       await api.cleanupEvent(eventId, mode.cleanupToken);
     } else {
       const body = await responseJson(response);
+      expectSchema(body, errorResponseSchema);
       expect(body.success).toBe(false);
     }
   }

@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, responseJson, jsonObject } from "./fixtures";
+import {
+  authMeResponseSchema,
+  errorResponseSchema,
+  expectSchema,
+} from "./schemas";
 
 test("@smoke API-01 registers a user with an isolated account", async ({
   api,
@@ -29,6 +34,7 @@ test("@regression API-02 rejects invalid and duplicate registrations", async ({
 
     expect(response.status()).toBe(400);
     const body = await responseJson(response);
+    expectSchema(body, errorResponseSchema);
     expect(body.success).toBe(false);
     expect(typeof body.error).toBe("string");
     if (body.details !== undefined) {
@@ -67,6 +73,7 @@ test("@regression API-04 rejects wrong or malformed login credentials", async ({
 
     expect(response.status()).toBe(400);
     const body = await responseJson(response);
+    expectSchema(body, errorResponseSchema);
     expect(body.success).toBe(false);
     expect(typeof body.error).toBe("string");
   }
@@ -86,6 +93,7 @@ test("@regression API-05 returns 400 for an unregistered login in the sandbox", 
   // The sandbox returns 400 here, although the OpenAPI contract documents 404.
   expect(response.status()).toBe(400);
   const body = await responseJson(response);
+  expectSchema(body, errorResponseSchema);
   expect(body.success).toBe(false);
   expect(typeof body.error).toBe("string");
 });
@@ -102,6 +110,7 @@ test("@smoke API-06 validates the distinct /auth/me user.userId contract", async
 
   expect(response.status()).toBe(200);
   const body = await responseJson(response);
+  expectSchema(body, authMeResponseSchema);
   expect(body.success).toBe(true);
 
   const currentUser = jsonObject(body.user, "authenticated user");
@@ -143,6 +152,7 @@ test("@regression API-07 rejects missing, invalid, and malformed JWTs", async ({
 
     expect(response.status()).toBe(401);
     const body = await responseJson(response);
+    expectSchema(body, errorResponseSchema);
     expect(body.success).toBe(false);
     expect(invalidCase.expectedErrors).toContain(body.error);
   }

@@ -5,6 +5,12 @@ import {
   expect,
   test as base,
 } from "@playwright/test";
+import {
+  authResponseSchema,
+  bookingSchema,
+  eventSchema,
+  expectSchema,
+} from "./schemas";
 
 export type JsonObject = Record<string, unknown>;
 
@@ -139,6 +145,7 @@ function createHelpers(request: APIRequestContext): ApiHelpers {
 
     const body = await responseJson(response);
     expect(body.success).toBe(true);
+    expectSchema(body, authResponseSchema);
 
     const user = jsonObject(body.user, "registration user");
     expect(user.email).toBe(email);
@@ -157,6 +164,7 @@ function createHelpers(request: APIRequestContext): ApiHelpers {
 
     const body = await responseJson(response);
     expect(body.success).toBe(true);
+    expectSchema(body, authResponseSchema);
 
     const user = jsonObject(body.user, "login user");
     expect(user.email).toBe(email);
@@ -194,6 +202,7 @@ function createHelpers(request: APIRequestContext): ApiHelpers {
     const body = await responseJson(response);
     expect(body.success).toBe(true);
     const event = jsonObject(body.data, "created event");
+    expectSchema(event, eventSchema);
     const id = integer(event.id, "event.id");
     expect(event.availableSeats).toBe(payload.totalSeats);
     expect(event.totalSeats).toBe(payload.totalSeats);
@@ -227,6 +236,7 @@ function createHelpers(request: APIRequestContext): ApiHelpers {
     const body = await responseJson(response);
     expect(body.success).toBe(true);
     const booking = jsonObject(body.data, "created booking");
+    expectSchema(booking, bookingSchema);
     const status = stringValue(booking.status, "booking.status");
     expect(status).toBe("confirmed");
     const rawTotalPrice = booking.totalPrice;

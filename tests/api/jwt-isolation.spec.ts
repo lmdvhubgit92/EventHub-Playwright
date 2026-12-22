@@ -1,4 +1,11 @@
 import { expect, test, responseJson, jsonObject } from "./fixtures";
+import {
+  authMeResponseSchema,
+  bookingSchema,
+  errorResponseSchema,
+  eventSchema,
+  expectSchema,
+} from "./schemas";
 
 test("@smoke JWT-01 accepts a fresh Bearer token and validates user.id vs user.userId", async ({
   api,
@@ -12,6 +19,7 @@ test("@smoke JWT-01 accepts a fresh Bearer token and validates user.id vs user.u
 
   expect(response.status()).toBe(200);
   const body = await responseJson(response);
+  expectSchema(body, authMeResponseSchema);
   expect(body.success).toBe(true);
   const currentUser = jsonObject(body.user, "authenticated user");
 
@@ -57,6 +65,7 @@ test("@regression JWT-02 rejects missing, invalid, and malformed Bearer tokens",
 
     expect(response.status()).toBe(401);
     const body = await responseJson(response);
+    expectSchema(body, errorResponseSchema);
     expect(body.success).toBe(false);
     expect(invalidCase.expectedErrors).toContain(body.error);
   }
@@ -97,6 +106,7 @@ test("@regression JWT-03 probes event mutations without auth and with an invalid
 
       if (response.status() === 200) {
         const body = await responseJson(response);
+        expectSchema(jsonObject(body.data, "updated event"), eventSchema);
         expect(body.success).toBe(true);
       }
 
@@ -152,6 +162,7 @@ test("@regression JWT-04 verifies unauthenticated booking reads and cancellation
           readBody.data,
           "unauthenticated booking lookup",
         );
+        expectSchema(returnedBooking, bookingSchema);
         expect(returnedBooking.id).not.toBe(booking.id);
       }
 
@@ -252,6 +263,7 @@ test("@regression JWT-06 prevents another user from reading or canceling a booki
 
     if (readResponse.status() === 200) {
       const readBody = await responseJson(readResponse);
+      expectSchema(jsonObject(readBody.data, "owner booking"), bookingSchema);
       const returnedBooking = jsonObject(readBody.data, "cross-user booking");
       expect(returnedBooking.id).not.toBe(booking.id);
     }
@@ -271,6 +283,7 @@ test("@regression JWT-06 prevents another user from reading or canceling a booki
     });
     expect(ownerRead.status()).toBe(200);
     const ownerBody = await responseJson(ownerRead);
+    expectSchema(jsonObject(ownerBody.data, "owner booking"), bookingSchema);
     expect(jsonObject(ownerBody.data, "owner booking").id).toBe(booking.id);
 
     const eventRead = await request.get(api.url(`/events/${event.id}`), {
@@ -301,6 +314,7 @@ test("@regression JWT-07 verifies a fresh login token without assuming refresh b
 
   expect(response.status()).toBe(200);
   const body = await responseJson(response);
+  expectSchema(body, authMeResponseSchema);
   expect(body.success).toBe(true);
   const currentUser = jsonObject(body.user, "user returned for fresh token");
   expect(currentUser.email).toBe(registered.email);

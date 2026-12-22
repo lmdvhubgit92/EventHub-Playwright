@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Authenticated user response",
+  "type": "object",
+  "required": ["success", "user"],
+  "properties": {
+    "success": { "const": true },
+    "user": {
+      "type": "object",
+      "required": ["userId", "email"],
+      "properties": {
+        "userId": { "type": "integer" },
+        "email": { "type": "string", "format": "email" }
+      }
+    }
+  }
+}
