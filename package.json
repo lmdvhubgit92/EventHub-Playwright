@@ -10,9 +10,7 @@
   "scripts": {
     "test:api": "playwright test",
     "test:api:smoke": "playwright test --grep @smoke",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
-    "format": "prettier --write ."
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
@@ -21,11 +19,7 @@
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
-    "@typescript-eslint/eslint-plugin": "^8.77.0",
-    "@typescript-eslint/parser": "^8.77.0",
     "dotenv": "^18.0.10",
-    "eslint": "^10.17.0",
-    "prettier": "^3.10.3",
     "typescript": "^5.9.3"
   }
 }

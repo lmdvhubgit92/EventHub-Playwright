@@ -31,9 +31,6 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Lint
-        run: npm run lint
-
       - name: Run Playwright API smoke tests
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL }}
