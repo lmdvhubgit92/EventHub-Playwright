@@ -8,7 +8,7 @@ export default defineConfig({
   fullyParallel: true,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: process.env.API_BASE_URL || 'https://api.eventhub.rahulshettyacademy.com',
+    baseURL: process.env.API_BASE_URL || 'https://api.eventhub.rahulshettyacademy.com/api',
     extraHTTPHeaders: {
       Accept: 'application/json',
     },
