@@ -1,8 +1,7 @@
 {
   "name": "eventhub_playwright",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Playwright + TypeScript API test automation suite for the EventHub API (auth, events, bookings, JWT isolation) with CI on GitHub Actions",
   "directories": {
     "doc": "docs",
     "test": "tests"
@@ -13,7 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],
-  "author": "",
+  "author": "Luis Manuel de Veer",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
