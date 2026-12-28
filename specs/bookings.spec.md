@@ -202,3 +202,22 @@ Repeat a controlled booking read or mutation:
 - Verify account scope and isolation behavior
 - Verify an invalid or missing token cannot cancel or retrieve another user's booking if isolation is enforced
 - Do not assume `401 Unauthorized` because Swagger does not declare auth for Bookings
+
+## API-29 — Booking list is isolated per account
+
+**Tag:** `@regression`
+
+**Setup**
+
+- Register `User A` and `User B`
+- Create an event and a booking under `User A`
+
+**Request**
+
+- `GET /bookings?eventId={eventId}` with each user's token
+
+**Assertions**
+
+- Both responses return `200 OK` and match the bookings list schema
+- `User A`'s list contains the booking
+- `User B`'s list does not contain the booking
