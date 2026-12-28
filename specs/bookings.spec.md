@@ -221,3 +221,19 @@ Repeat a controlled booking read or mutation:
 - Both responses return `200 OK` and match the bookings list schema
 - `User A`'s list contains the booking
 - `User B`'s list does not contain the booking
+
+## API-30 — Booking total price is calculated correctly
+
+**Tag:** `@regression`
+
+**Setup**
+
+- Create an event with a known price
+
+**Request**
+
+- `POST /bookings` with a quantity greater than 1
+
+**Assertions**
+
+- `data.totalPrice` equals event price × quantity

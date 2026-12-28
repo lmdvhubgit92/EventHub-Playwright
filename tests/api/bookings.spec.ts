@@ -456,3 +456,25 @@ test("@regression API-29 does not list another user's bookings", async ({
     await api.cleanupEvent(event.id, owner.token);
   }
 });
+
+test("@regression API-30 calculates total price from price and quantity", async ({
+  api,
+}) => {
+  const price = 1250;
+  const quantity = 3;
+  const user = await api.createUser();
+  const event = await api.createEvent(user.token, { price });
+  let bookingId: number | undefined;
+
+  try {
+    const booking = await api.createBooking(user.token, event.id, quantity);
+    bookingId = booking.id;
+
+    expect(booking.totalPrice).toBe(price * quantity);
+  } finally {
+    if (bookingId !== undefined) {
+      await api.cleanupBooking(bookingId, user.token);
+    }
+    await api.cleanupEvent(event.id, user.token);
+  }
+});
