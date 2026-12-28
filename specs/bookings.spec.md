@@ -237,3 +237,21 @@ Repeat a controlled booking read or mutation:
 **Assertions**
 
 - `data.totalPrice` equals event price × quantity
+
+## API-31 — Reject booking another user's event
+
+**Tag:** `@regression`
+
+**Setup**
+
+- Create an event under `User A`
+
+**Request**
+
+- `POST /bookings` with a valid payload and `User B`'s token
+
+**Assertions**
+
+- Status: `404 Not Found`
+- Response matches the error schema
+- `User A`'s event keeps its original `availableSeats`

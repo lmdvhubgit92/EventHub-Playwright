@@ -478,3 +478,38 @@ test("@regression API-30 calculates total price from price and quantity", async 
     await api.cleanupEvent(event.id, user.token);
   }
 });
+
+test("@regression API-31 rejects booking another user's event", async ({
+  api,
+  request,
+}) => {
+  const owner = await api.createUser();
+  const otherUser = await api.createUser();
+  const event = await api.createEvent(owner.token);
+
+  try {
+    const response = await request.post(api.url("/bookings"), {
+      data: {
+        eventId: event.id,
+        customerName: "Playwright Customer",
+        customerEmail: `booking.${randomUUID()}@example.com`,
+        customerPhone: "+1-555-010-1234",
+        quantity: 1,
+      },
+      headers: api.headers(otherUser.token),
+    });
+    expect(response.status()).toBe(404);
+    expectSchema(await responseJson(response), errorResponseSchema);
+
+    const eventResponse = await request.get(api.url(`/events/${event.id}`), {
+      headers: api.headers(owner.token),
+    });
+    expect(eventResponse.status()).toBe(200);
+    const eventBody = await responseJson(eventResponse);
+    const currentEvent = jsonObject(eventBody.data, "event after rejection");
+    expectSchema(currentEvent, eventSchema);
+    expect(currentEvent.availableSeats).toBe(event.availableSeats);
+  } finally {
+    await api.cleanupEvent(event.id, owner.token);
+  }
+});
