@@ -257,14 +257,14 @@ test("@regression API-17 records runtime auth behavior for event creation", asyn
     headers: Record<string, string>;
     cleanupToken?: string;
   }[] = [
-    { name: "no token", headers: {} },
-    {
-      name: "valid bearer",
-      headers: api.headers(user.token),
-      cleanupToken: user.token,
-    },
-    { name: "invalid bearer", headers: { Authorization: "Bearer invalid" } },
-  ];
+      { name: "no token", headers: {} },
+      {
+        name: "valid bearer",
+        headers: api.headers(user.token),
+        cleanupToken: user.token,
+      },
+      { name: "invalid bearer", headers: { Authorization: "Bearer invalid" } },
+    ];
 
   for (const mode of authModes) {
     const response = await request.post(api.url("/events"), {
@@ -294,4 +294,53 @@ test("@regression API-17 records runtime auth behavior for event creation", asyn
       expect(body.success).toBe(false);
     }
   }
-});
+  });
+
+
+  test("@regression API-28 does not list another user's events", async ({
+    api,
+    request,
+  }) => {
+    const owner = await api.createUser();
+    const otherUser = await api.createUser();
+    const event = await api.createEvent(owner.token);
+
+    try {
+      const ownerResponse = await request.get(api.url("/events"), {
+        params: { search: event.title },
+        headers: api.headers(owner.token),
+      });
+      expect(ownerResponse.status()).toBe(200);
+      const ownerBody = await responseJson(ownerResponse);
+      expectSchema(ownerBody, eventsListResponseSchema);
+      if (!Array.isArray(ownerBody.data)) {
+        throw new Error("Expected events data to be an array");
+      }
+      expect(
+        ownerBody.data.some(
+          (item: unknown) => isJsonObject(item) && item.id === event.id,
+        ),
+      ).toBe(true);
+
+      const otherResponse = await request.get(api.url("/events"), {
+        params: { search: event.title },
+        headers: api.headers(otherUser.token),
+      });
+      expect(otherResponse.status()).toBe(200);
+      const otherBody = await responseJson(otherResponse);
+      expectSchema(otherBody, eventsListResponseSchema);
+      if (!Array.isArray(otherBody.data)) {
+        throw new Error("Expected events data to be an array");
+      }
+      expect(
+        otherBody.data.some(
+          (item: unknown) => isJsonObject(item) && item.id === event.id,
+        ),
+      ).toBe(false);
+
+    } finally {
+      await api.cleanupEvent(event.id, owner.token);
+    }
+  });
+
+
