@@ -188,6 +188,8 @@ Runtime compatibility note: the sandbox has also returned `P-XXXXXX`-style booki
   - `404 Not Found`: booking not found for that reference.
   - `500 Internal Server Error`: server error.
 
+Runtime note: requesting another user's booking reference returns `403 Forbidden`, which Swagger does not document. A non-existent reference returns `404 Not Found`.
+
 ### `DELETE /bookings/{id}` — Cancel a booking
 
 - **Authentication:** Not specified in Swagger.

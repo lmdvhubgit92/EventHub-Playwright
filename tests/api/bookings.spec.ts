@@ -513,3 +513,42 @@ test("@regression API-31 rejects booking another user's event", async ({
     await api.cleanupEvent(event.id, owner.token);
   }
 });
+
+test("@regression API-32 hides another user's booking by reference", async ({
+  api,
+  request,
+}) => {
+  const owner = await api.createUser();
+  const otherUser = await api.createUser();
+  const event = await api.createEvent(owner.token);
+  let bookingId: number | undefined;
+
+  try {
+    const booking = await api.createBooking(owner.token, event.id);
+    bookingId = booking.id;
+    const refUrl = api.url(`/bookings/ref/${booking.bookingRef}`);
+
+    const ownerResponse = await request.get(refUrl, {
+      headers: api.headers(owner.token),
+    });
+    expect(ownerResponse.status()).toBe(200);
+    const ownerBody = await responseJson(ownerResponse);
+    const ownerBooking = jsonObject(ownerBody.data, "owner booking");
+    expectSchema(ownerBooking, bookingSchema);
+    expect(ownerBooking.id).toBe(booking.id);
+
+    const otherResponse = await request.get(refUrl, {
+      headers: api.headers(otherUser.token),
+    });
+    // The API denies cross-user access with 403; Swagger does not document it.
+    expect(otherResponse.status()).toBe(403);
+    const otherBody = await responseJson(otherResponse);
+    expectSchema(otherBody, errorResponseSchema);
+    expect(otherBody.data).toBeUndefined();
+  } finally {
+    if (bookingId !== undefined) {
+      await api.cleanupBooking(bookingId, owner.token);
+    }
+    await api.cleanupEvent(event.id, owner.token);
+  }
+});

@@ -255,3 +255,20 @@ Repeat a controlled booking read or mutation:
 - Status: `404 Not Found`
 - Response matches the error schema
 - `User A`'s event keeps its original `availableSeats`
+
+## API-32 — Hide another user's booking by reference
+
+**Tag:** `@regression`
+
+**Setup**
+
+- Create an event and a booking under `User A`
+
+**Request**
+
+- `GET /bookings/ref/{bookingRef}` with each user's token
+
+**Assertions**
+
+- `User A` receives `200 OK` and the matching booking
+- `User B` receives `403 Forbidden` (runtime-confirmed), the error schema, and no booking data
