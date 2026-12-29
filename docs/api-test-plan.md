@@ -70,6 +70,13 @@
 | API-25 | Bookings | `DELETE /bookings/{id}` | Cancel an existing owned booking | `200 OK`; `success` and `message`; seats restored atomically | `@smoke` |
 | API-26 | Bookings | `DELETE /bookings/{id}` | Cancel a non-existent or other-user booking | `404 Not Found` or runtime-confirmed authorization result; no successful cross-user mutation | `@regression` |
 | API-27 | Bookings auth ambiguity | Booking operations with and without Bearer token | Runtime-confirm authorization and account isolation; Swagger does not declare auth, so verify observed behavior rather than assuming `401` | `@regression` |
+| API-28 | Events | `GET /events?search={title}` | List events as another user | Owner sees the event; other user does not | `@regression` |
+| API-29 | Bookings | `GET /bookings?eventId={id}` | List bookings as another user | Owner sees the booking; other user does not | `@regression` |
+| API-30 | Bookings | `POST /bookings` | Book several seats at a known price | `totalPrice` equals price × quantity | `@regression` |
+| API-31 | Bookings | `POST /bookings` | Book another user's event | `404 Not Found`; available seats unchanged | `@regression` |
+| API-32 | Bookings | `GET /bookings/ref/{ref}` | Read another user's booking by reference | `403 Forbidden` (runtime-confirmed); no booking data | `@regression` |
+| API-33 | Bookings | `DELETE /events/{id}` | Delete an event that has a booking | `200 OK`; the booking then returns `404 Not Found` | `@regression` |
+| API-34 | Events | `GET /events` | Filter by category and by city | Only matching events are returned | `@regression` |
 
 ## 5. Risk Matrix & Mitigations
 

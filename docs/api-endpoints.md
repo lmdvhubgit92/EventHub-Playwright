@@ -92,6 +92,8 @@ Runtime compatibility note: the sandbox may serialize the event `price` field as
 
 `availableSeats` is automatically initialized to the value of `totalSeats`.
 
+Runtime note: creating an event with a title the same user already used returned `201 Created` with the existing event's `id` and replaced its data. Swagger does not document this behavior.
+
 ### `GET /events/{id}` — Get an event
 
 - **Authentication:** Not specified in Swagger.
