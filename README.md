@@ -18,15 +18,15 @@ Playwright API test suite for authentication, events, bookings, JWT isolation, a
 
 ## Test coverage
 
-The suite contains 34 tests across four domains:
+The suite contains 41 tests across four domains:
 
 | Domain | Tests | `@smoke` | `@regression` |
 | --- | ---: | ---: | ---: |
 | Auth | 7 | 3 | 4 |
-| Events | 10 | 4 | 6 |
-| Bookings | 10 | 5 | 5 |
+| Events | 12 | 4 | 8 |
+| Bookings | 15 | 5 | 10 |
 | JWT isolation | 7 | 1 | 6 |
-| **Total** | **34** | **13** | **21** |
+| **Total** | **41** | **13** | **28** |
 
 Counts are derived from `tests/api/*.spec.ts`.
 
@@ -34,7 +34,7 @@ Counts are derived from `tests/api/*.spec.ts`.
 
 - The test plan is maintained in [docs/api-test-plan.md](docs/api-test-plan.md).
 - Domain specifications are in [specs/](specs/), with separate files for auth, events, bookings, and JWT isolation.
-- Tests use IDs `API-01` through `API-27` and `JWT-01` through `JWT-07`, preserving their existing names and tags.
+- Tests use IDs `API-01` through `API-34` and `JWT-01` through `JWT-07`, preserving their existing names and tags.
 - Each test receives a fresh registered user where account isolation is relevant.
 - Created events and bookings are cleaned up in `finally` blocks.
 - Coverage includes success responses, missing and malformed fields, invalid credentials, not-found resources, seat boundaries, and cross-user access behavior.

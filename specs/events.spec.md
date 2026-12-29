@@ -216,3 +216,43 @@ For a controlled event mutation, repeat the request:
 - Verify that invalid or missing auth cannot mutate another user's event
 - Do not assume `401 Unauthorized` unless the runtime response confirms that behavior
 - Swagger does not declare auth for Events, so the runtime result is the source of truth for test behavior until Swagger changes
+
+## API-28 — Event list is isolated per account
+
+**Tag:** `@regression`
+
+**Setup**
+
+- Register `User A` and `User B`
+- Create an event under `User A`
+
+**Request**
+
+- `GET /events?search={event title}` with each user's token
+
+**Assertions**
+
+- Both responses return `200 OK` and match the events list schema
+- `User A`'s list contains the event
+- `User B`'s list does not contain the event
+
+## API-34 — Event filters return only matching events
+
+**Tag:** `@regression`
+
+**Setup**
+
+- Create two events with the same unique title:
+  - `Conference` in `Bangalore`
+  - `Concert` in `Delhi`
+
+**Request**
+
+- `GET /events?search={title}&category=Conference`
+- `GET /events?search={title}&city=Bangalore`
+
+**Assertions**
+
+- Both responses return `200 OK` and match the events list schema
+- The matching event is in the list
+- Every returned event matches the filter

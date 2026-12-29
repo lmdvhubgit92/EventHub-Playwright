@@ -92,6 +92,8 @@ Runtime compatibility note: the sandbox may serialize the event `price` field as
 
 `availableSeats` is automatically initialized to the value of `totalSeats`.
 
+Runtime note: creating an event with a title the same user already used returned `201 Created` with the existing event's `id` and replaced its data. Swagger does not document this behavior.
+
 ### `GET /events/{id}` — Get an event
 
 - **Authentication:** Not specified in Swagger.
@@ -187,6 +189,8 @@ Runtime compatibility note: the sandbox has also returned `P-XXXXXX`-style booki
   - `200 OK`: `success` and the booking in `data`.
   - `404 Not Found`: booking not found for that reference.
   - `500 Internal Server Error`: server error.
+
+Runtime note: requesting another user's booking reference returns `403 Forbidden`, which Swagger does not document. A non-existent reference returns `404 Not Found`.
 
 ### `DELETE /bookings/{id}` — Cancel a booking
 

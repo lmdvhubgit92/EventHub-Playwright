@@ -202,3 +202,91 @@ Repeat a controlled booking read or mutation:
 - Verify account scope and isolation behavior
 - Verify an invalid or missing token cannot cancel or retrieve another user's booking if isolation is enforced
 - Do not assume `401 Unauthorized` because Swagger does not declare auth for Bookings
+
+## API-29 — Booking list is isolated per account
+
+**Tag:** `@regression`
+
+**Setup**
+
+- Register `User A` and `User B`
+- Create an event and a booking under `User A`
+
+**Request**
+
+- `GET /bookings?eventId={eventId}` with each user's token
+
+**Assertions**
+
+- Both responses return `200 OK` and match the bookings list schema
+- `User A`'s list contains the booking
+- `User B`'s list does not contain the booking
+
+## API-30 — Booking total price is calculated correctly
+
+**Tag:** `@regression`
+
+**Setup**
+
+- Create an event with a known price
+
+**Request**
+
+- `POST /bookings` with a quantity greater than 1
+
+**Assertions**
+
+- `data.totalPrice` equals event price × quantity
+
+## API-31 — Reject booking another user's event
+
+**Tag:** `@regression`
+
+**Setup**
+
+- Create an event under `User A`
+
+**Request**
+
+- `POST /bookings` with a valid payload and `User B`'s token
+
+**Assertions**
+
+- Status: `404 Not Found`
+- Response matches the error schema
+- `User A`'s event keeps its original `availableSeats`
+
+## API-32 — Hide another user's booking by reference
+
+**Tag:** `@regression`
+
+**Setup**
+
+- Create an event and a booking under `User A`
+
+**Request**
+
+- `GET /bookings/ref/{bookingRef}` with each user's token
+
+**Assertions**
+
+- `User A` receives `200 OK` and the matching booking
+- `User B` receives `403 Forbidden` (runtime-confirmed), the error schema, and no booking data
+
+## API-33 — Deleting an event removes its bookings
+
+**Tag:** `@regression`
+
+**Setup**
+
+- Create an event and a booking under the same user
+
+**Request**
+
+- `DELETE /events/{id}`, then `GET /bookings/{id}`
+
+**Assertions**
+
+- The booking is readable before the deletion (`200 OK`)
+- The event deletion returns `200 OK`
+- The booking returns `404 Not Found` afterwards

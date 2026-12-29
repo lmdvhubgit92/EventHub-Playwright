@@ -363,18 +363,18 @@ test("@regression API-27 records runtime auth behavior for booking lookups", asy
       headers: Record<string, string>;
       owner: boolean;
     }[] = [
-      { name: "no token", headers: {}, owner: false },
-      {
-        name: "valid bearer",
-        headers: api.headers(user.token),
-        owner: true,
-      },
-      {
-        name: "invalid bearer",
-        headers: { Authorization: "Bearer invalid" },
-        owner: false,
-      },
-    ];
+        { name: "no token", headers: {}, owner: false },
+        {
+          name: "valid bearer",
+          headers: api.headers(user.token),
+          owner: true,
+        },
+        {
+          name: "invalid bearer",
+          headers: { Authorization: "Bearer invalid" },
+          owner: false,
+        },
+      ];
 
     for (const mode of authModes) {
       const response = await request.get(api.url(`/bookings/${booking.id}`), {
@@ -399,6 +399,189 @@ test("@regression API-27 records runtime auth behavior for booking lookups", asy
         }
       }
     }
+  } finally {
+    if (bookingId !== undefined) {
+      await api.cleanupBooking(bookingId, user.token);
+    }
+    await api.cleanupEvent(event.id, user.token);
+  }
+});
+
+test("@regression API-29 does not list another user's bookings", async ({
+  api,
+  request,
+}) => {
+  const owner = await api.createUser();
+  const otherUser = await api.createUser();
+  const event = await api.createEvent(owner.token);
+  let bookingId: number | undefined;
+
+  try {
+    const booking = await api.createBooking(owner.token, event.id);
+    bookingId = booking.id;
+    const response = await request.get(api.url("/bookings"), {
+      params: { eventId: event.id },
+      headers: api.headers(owner.token),
+    });
+    expect(response.status()).toBe(200);
+    const body = await responseJson(response);
+    expectSchema(body, bookingsListResponseSchema);
+    if (!Array.isArray(body.data)) {
+      throw new Error("Expected bookings data to be an array");
+    }
+    expect(
+      body.data.some(
+        (item: unknown) => isJsonObject(item) && item.id === booking.id
+      )
+    ).toBe(true);
+    const otherResponse = await request.get(api.url("/bookings"), {
+      params: { eventId: event.id },
+      headers: api.headers(otherUser.token),
+    });
+    expect(otherResponse.status()).toBe(200);
+    const otherBody = await responseJson(otherResponse);
+    expectSchema(otherBody, bookingsListResponseSchema);
+    if (!Array.isArray(otherBody.data)) {
+      throw new Error("Expected bookings data to be an array");
+    }
+    expect(
+      otherBody.data.some(
+        (item: unknown) => isJsonObject(item) && item.id === booking.id
+      )
+    ).toBe(false);
+  } finally {
+    if (bookingId !== undefined) {
+      await api.cleanupBooking(bookingId, owner.token);
+    }
+    await api.cleanupEvent(event.id, owner.token);
+  }
+});
+
+test("@regression API-30 calculates total price from price and quantity", async ({
+  api,
+}) => {
+  const price = 1250;
+  const quantity = 3;
+  const user = await api.createUser();
+  const event = await api.createEvent(user.token, { price });
+  let bookingId: number | undefined;
+
+  try {
+    const booking = await api.createBooking(user.token, event.id, quantity);
+    bookingId = booking.id;
+
+    expect(booking.totalPrice).toBe(price * quantity);
+  } finally {
+    if (bookingId !== undefined) {
+      await api.cleanupBooking(bookingId, user.token);
+    }
+    await api.cleanupEvent(event.id, user.token);
+  }
+});
+
+test("@regression API-31 rejects booking another user's event", async ({
+  api,
+  request,
+}) => {
+  const owner = await api.createUser();
+  const otherUser = await api.createUser();
+  const event = await api.createEvent(owner.token);
+
+  try {
+    const response = await request.post(api.url("/bookings"), {
+      data: {
+        eventId: event.id,
+        customerName: "Playwright Customer",
+        customerEmail: `booking.${randomUUID()}@example.com`,
+        customerPhone: "+1-555-010-1234",
+        quantity: 1,
+      },
+      headers: api.headers(otherUser.token),
+    });
+    expect(response.status()).toBe(404);
+    expectSchema(await responseJson(response), errorResponseSchema);
+
+    const eventResponse = await request.get(api.url(`/events/${event.id}`), {
+      headers: api.headers(owner.token),
+    });
+    expect(eventResponse.status()).toBe(200);
+    const eventBody = await responseJson(eventResponse);
+    const currentEvent = jsonObject(eventBody.data, "event after rejection");
+    expectSchema(currentEvent, eventSchema);
+    expect(currentEvent.availableSeats).toBe(event.availableSeats);
+  } finally {
+    await api.cleanupEvent(event.id, owner.token);
+  }
+});
+
+test("@regression API-32 hides another user's booking by reference", async ({
+  api,
+  request,
+}) => {
+  const owner = await api.createUser();
+  const otherUser = await api.createUser();
+  const event = await api.createEvent(owner.token);
+  let bookingId: number | undefined;
+
+  try {
+    const booking = await api.createBooking(owner.token, event.id);
+    bookingId = booking.id;
+    const refUrl = api.url(`/bookings/ref/${booking.bookingRef}`);
+
+    const ownerResponse = await request.get(refUrl, {
+      headers: api.headers(owner.token),
+    });
+    expect(ownerResponse.status()).toBe(200);
+    const ownerBody = await responseJson(ownerResponse);
+    const ownerBooking = jsonObject(ownerBody.data, "owner booking");
+    expectSchema(ownerBooking, bookingSchema);
+    expect(ownerBooking.id).toBe(booking.id);
+
+    const otherResponse = await request.get(refUrl, {
+      headers: api.headers(otherUser.token),
+    });
+    // The API denies cross-user access with 403; Swagger does not document it.
+    expect(otherResponse.status()).toBe(403);
+    const otherBody = await responseJson(otherResponse);
+    expectSchema(otherBody, errorResponseSchema);
+    expect(otherBody.data).toBeUndefined();
+  } finally {
+    if (bookingId !== undefined) {
+      await api.cleanupBooking(bookingId, owner.token);
+    }
+    await api.cleanupEvent(event.id, owner.token);
+  }
+});
+
+test("@regression API-33 deletes bookings when their event is deleted", async ({
+  api,
+  request,
+}) => {
+  const user = await api.createUser();
+  const event = await api.createEvent(user.token);
+  let bookingId: number | undefined;
+
+  try {
+    const booking = await api.createBooking(user.token, event.id);
+    bookingId = booking.id;
+    const bookingUrl = api.url(`/bookings/${booking.id}`);
+
+    const beforeDelete = await request.get(bookingUrl, {
+      headers: api.headers(user.token),
+    });
+    expect(beforeDelete.status()).toBe(200);
+
+    const deleteResponse = await request.delete(
+      api.url(`/events/${event.id}`),
+      { headers: api.headers(user.token) },
+    );
+    expect(deleteResponse.status()).toBe(200);
+
+    const afterDelete = await request.get(bookingUrl, {
+      headers: api.headers(user.token),
+    });
+    expect(afterDelete.status()).toBe(404);
+    expectSchema(await responseJson(afterDelete), errorResponseSchema);
   } finally {
     if (bookingId !== undefined) {
       await api.cleanupBooking(bookingId, user.token);
