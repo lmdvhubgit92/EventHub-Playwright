@@ -552,3 +552,40 @@ test("@regression API-32 hides another user's booking by reference", async ({
     await api.cleanupEvent(event.id, owner.token);
   }
 });
+
+test("@regression API-33 deletes bookings when their event is deleted", async ({
+  api,
+  request,
+}) => {
+  const user = await api.createUser();
+  const event = await api.createEvent(user.token);
+  let bookingId: number | undefined;
+
+  try {
+    const booking = await api.createBooking(user.token, event.id);
+    bookingId = booking.id;
+    const bookingUrl = api.url(`/bookings/${booking.id}`);
+
+    const beforeDelete = await request.get(bookingUrl, {
+      headers: api.headers(user.token),
+    });
+    expect(beforeDelete.status()).toBe(200);
+
+    const deleteResponse = await request.delete(
+      api.url(`/events/${event.id}`),
+      { headers: api.headers(user.token) },
+    );
+    expect(deleteResponse.status()).toBe(200);
+
+    const afterDelete = await request.get(bookingUrl, {
+      headers: api.headers(user.token),
+    });
+    expect(afterDelete.status()).toBe(404);
+    expectSchema(await responseJson(afterDelete), errorResponseSchema);
+  } finally {
+    if (bookingId !== undefined) {
+      await api.cleanupBooking(bookingId, user.token);
+    }
+    await api.cleanupEvent(event.id, user.token);
+  }
+});

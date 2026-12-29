@@ -272,3 +272,21 @@ Repeat a controlled booking read or mutation:
 
 - `User A` receives `200 OK` and the matching booking
 - `User B` receives `403 Forbidden` (runtime-confirmed), the error schema, and no booking data
+
+## API-33 — Deleting an event removes its bookings
+
+**Tag:** `@regression`
+
+**Setup**
+
+- Create an event and a booking under the same user
+
+**Request**
+
+- `DELETE /events/{id}`, then `GET /bookings/{id}`
+
+**Assertions**
+
+- The booking is readable before the deletion (`200 OK`)
+- The event deletion returns `200 OK`
+- The booking returns `404 Not Found` afterwards
