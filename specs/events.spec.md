@@ -235,3 +235,24 @@ For a controlled event mutation, repeat the request:
 - Both responses return `200 OK` and match the events list schema
 - `User A`'s list contains the event
 - `User B`'s list does not contain the event
+
+## API-34 — Event filters return only matching events
+
+**Tag:** `@regression`
+
+**Setup**
+
+- Create two events with the same unique title:
+  - `Conference` in `Bangalore`
+  - `Concert` in `Delhi`
+
+**Request**
+
+- `GET /events?search={title}&category=Conference`
+- `GET /events?search={title}&city=Bangalore`
+
+**Assertions**
+
+- Both responses return `200 OK` and match the events list schema
+- The matching event is in the list
+- Every returned event matches the filter

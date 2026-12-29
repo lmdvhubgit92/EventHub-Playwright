@@ -11,6 +11,7 @@ import {
   eventsListResponseSchema,
   expectSchema,
 } from "./schemas";
+import { randomUUID } from "node:crypto";
 
 const missingEventId = 987654321;
 
@@ -294,53 +295,112 @@ test("@regression API-17 records runtime auth behavior for event creation", asyn
       expect(body.success).toBe(false);
     }
   }
-  });
+});
 
 
-  test("@regression API-28 does not list another user's events", async ({
-    api,
-    request,
-  }) => {
-    const owner = await api.createUser();
-    const otherUser = await api.createUser();
-    const event = await api.createEvent(owner.token);
+test("@regression API-28 does not list another user's events", async ({
+  api,
+  request,
+}) => {
+  const owner = await api.createUser();
+  const otherUser = await api.createUser();
+  const event = await api.createEvent(owner.token);
 
-    try {
-      const ownerResponse = await request.get(api.url("/events"), {
-        params: { search: event.title },
-        headers: api.headers(owner.token),
-      });
-      expect(ownerResponse.status()).toBe(200);
-      const ownerBody = await responseJson(ownerResponse);
-      expectSchema(ownerBody, eventsListResponseSchema);
-      if (!Array.isArray(ownerBody.data)) {
-        throw new Error("Expected events data to be an array");
-      }
-      expect(
-        ownerBody.data.some(
-          (item: unknown) => isJsonObject(item) && item.id === event.id,
-        ),
-      ).toBe(true);
-
-      const otherResponse = await request.get(api.url("/events"), {
-        params: { search: event.title },
-        headers: api.headers(otherUser.token),
-      });
-      expect(otherResponse.status()).toBe(200);
-      const otherBody = await responseJson(otherResponse);
-      expectSchema(otherBody, eventsListResponseSchema);
-      if (!Array.isArray(otherBody.data)) {
-        throw new Error("Expected events data to be an array");
-      }
-      expect(
-        otherBody.data.some(
-          (item: unknown) => isJsonObject(item) && item.id === event.id,
-        ),
-      ).toBe(false);
-
-    } finally {
-      await api.cleanupEvent(event.id, owner.token);
+  try {
+    const ownerResponse = await request.get(api.url("/events"), {
+      params: { search: event.title },
+      headers: api.headers(owner.token),
+    });
+    expect(ownerResponse.status()).toBe(200);
+    const ownerBody = await responseJson(ownerResponse);
+    expectSchema(ownerBody, eventsListResponseSchema);
+    if (!Array.isArray(ownerBody.data)) {
+      throw new Error("Expected events data to be an array");
     }
-  });
+    expect(
+      ownerBody.data.some(
+        (item: unknown) => isJsonObject(item) && item.id === event.id,
+      ),
+    ).toBe(true);
 
+    const otherResponse = await request.get(api.url("/events"), {
+      params: { search: event.title },
+      headers: api.headers(otherUser.token),
+    });
+    expect(otherResponse.status()).toBe(200);
+    const otherBody = await responseJson(otherResponse);
+    expectSchema(otherBody, eventsListResponseSchema);
+    if (!Array.isArray(otherBody.data)) {
+      throw new Error("Expected events data to be an array");
+    }
+    expect(
+      otherBody.data.some(
+        (item: unknown) => isJsonObject(item) && item.id === event.id,
+      ),
+    ).toBe(false);
+
+  } finally {
+    await api.cleanupEvent(event.id, owner.token);
+  }
+});
+
+test("@regression API-34 filters events by category and city", async ({
+  api,
+  request,
+}) => {
+  const user = await api.createUser();
+  const tag = `Filter ${randomUUID()}`;
+  const eventIds: number[] = [];
+
+  try {
+    // Titles must differ: the API overwrites an event created with the same title.
+    const matching = await api.createEvent(user.token, {
+      title: `${tag} matching`,
+      category: "Conference",
+      city: "Bangalore",
+    });
+    eventIds.push(matching.id);
+    const other = await api.createEvent(user.token, {
+      title: `${tag} other`,
+      category: "Concert",
+      city: "Delhi",
+    });
+    eventIds.push(other.id);
+    expect(other.id).not.toBe(matching.id);
+
+    const filters = [
+      { field: "category", value: "Conference" },
+      { field: "city", value: "Bangalore" },
+    ];
+
+    for (const { field, value } of filters) {
+      const response = await request.get(api.url("/events"), {
+        params: { search: tag, [field]: value },
+        headers: api.headers(user.token),
+      });
+      expect(response.status(), `filter by ${field}`).toBe(200);
+      const body = await responseJson(response);
+      expectSchema(body, eventsListResponseSchema);
+      if (!Array.isArray(body.data)) {
+        throw new Error("Expected events data to be an array");
+      }
+      expect(
+        body.data.some(
+          (item: unknown) => isJsonObject(item) && item.id === matching.id,
+        ),
+        `matching event is listed when filtering by ${field}`,
+      ).toBe(true);
+      expect(
+        body.data.every(
+          (item: unknown) => isJsonObject(item) && item[field] === value,
+        ),
+        `every event matches the ${field} filter`,
+      ).toBe(true);
+    }
+  } finally {
+    for (const id of eventIds) {
+      await api.cleanupEvent(id, user.token);
+    }
+  }
+});
 
